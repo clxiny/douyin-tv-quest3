@@ -8,12 +8,12 @@
 
 抖音第三方 **Android 电视 / 投影仪客户端**
 
-[![Version](https://img.shields.io/badge/version-1.0.8-2ea44f?style=flat-square)](https://github.com/Amor5207/douyin-tv/releases/latest)
+[![Quest 3](https://img.shields.io/badge/Quest%203-1.0.9-2ea44f?style=flat-square)](https://github.com/clxiny/douyin-tv-quest3/actions/workflows/quest-apk.yml)
 [![Android](https://img.shields.io/badge/Android-6.0%2B-3ddc84?style=flat-square&logo=android&logoColor=white)](#系统要求与安装)
 [![Arch](https://img.shields.io/badge/arch-ARMv7%20%7C%20ARM64%20%7C%20x86%20%7C%20x86__64-16a34a?style=flat-square)](https://github.com/Amor5207/douyin-tv/releases/latest)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
 
-[下载 1.0.8](https://github.com/Amor5207/douyin-tv/releases/latest) · [界面预览](#界面预览) · [功能特性](#功能特性) · [构建项目](#构建项目)
+[Quest 3 构建](https://github.com/clxiny/douyin-tv-quest3/actions/workflows/quest-apk.yml) · [上游版本](https://github.com/Amor5207/douyin-tv/releases/latest) · [界面预览](#界面预览) · [构建项目](#构建项目)
 
 <br>
 

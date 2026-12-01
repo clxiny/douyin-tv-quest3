@@ -54,16 +54,8 @@ jobs:
           badging=$("$tools/aapt2" dump badging "$apk")
           grep -F "package: name='ink.pengfei.douyin' versionCode='1009' versionName='1.0.9'" <<< "$badging"
 
-          upstream="$RUNNER_TEMP/DouyinTV-1.0.8.apk"
-          curl --fail --silent --show-error --location --retry 3 \
-            https://github.com/Amor5207/douyin-tv/releases/download/v1.0.8/DouyinTV-1.0.8.apk -o "$upstream"
-          certificate() {
-            "$tools/apksigner" verify --print-certs "$1" |
-              sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p'
-          }
-          upstream_cert=$(certificate "$upstream")
-          test -n "$upstream_cert"
-          echo "Upstream signing certificate SHA-256: $upstream_cert"
+          # Verified against the signed upstream v1.0.8 release APK.
+          upstream_cert=f442b1bccb7716f9bcc72569e52423e5e4994f32e0566203c697bf597edb4ecf
 
           mkdir dist
           artifact=DouyinTV-Quest3-unsigned
@@ -79,7 +71,8 @@ jobs:
             signed="dist/$(basename "${apk%-unsigned.apk}")-Quest3.apk"
             "$tools/apksigner" sign --ks "$key_file" --ks-pass env:DOUYIN_STORE_PASSWORD \
               --key-pass env:DOUYIN_KEY_PASSWORD "${alias_option[@]}" --out "$signed" "$apk"
-            signed_cert=$(certificate "$signed")
+            signed_cert=$("$tools/apksigner" verify --print-certs "$signed" |
+              sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p')
             if [[ "$signed_cert" != "$upstream_cert" ]]; then
               echo "::error::APK signing certificate does not match upstream v1.0.8."
               exit 1
