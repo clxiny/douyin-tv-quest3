@@ -3,18 +3,22 @@ package ink.pengfei.douyin.model;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public class LiveRoom {
+public class LiveRoom implements Serializable {
+    private static final long serialVersionUID = 1L;
     public String id = "";
     public String title = "";
     public String cover = "";
     public String nick = "";
     public String avatar = "";
     public String webRid = "";
+    public String ownerId = "";
+    public String ownerSecUid = "";
     public String hlsUrl = "";
     public String flvUrl = "";
     public final Map<String, String> hlsMap = new LinkedHashMap<>();
@@ -22,6 +26,10 @@ public class LiveRoom {
     public long viewers;
 
     public static List<LiveRoom> list(JSONArray data) {
+        return list(data, false);
+    }
+
+    public static List<LiveRoom> list(JSONArray data, boolean allowRoomLookup) {
         List<LiveRoom> out = new ArrayList<>();
         if (data == null) return out;
         for (int i = 0; i < data.length(); i++) {
@@ -29,8 +37,10 @@ public class LiveRoom {
             if (wrap == null) continue;
             JSONObject o = wrap.optJSONObject("data");
             if (o == null) o = wrap;
+            if (allowRoomLookup && o.optInt("status", 2) != 2) continue;
             LiveRoom r = from(o);
-            if (r != null && !r.id.isEmpty() && (!r.hlsUrl.isEmpty() || !r.flvUrl.isEmpty())) out.add(r);
+            if (r != null && !r.id.isEmpty()
+                    && (r.playable() || (allowRoomLookup && r.webRid.matches("[0-9]{1,22}")))) out.add(r);
         }
         return out;
     }
@@ -40,6 +50,7 @@ public class LiveRoom {
         LiveRoom r = new LiveRoom();
         r.id = Aweme.optId(o, "id_str");
         if (r.id.isEmpty()) r.id = Aweme.optId(o, "id");
+        if (r.id.isEmpty()) r.id = Aweme.optId(o, "room_id");
         r.title = o.optString("title", "");
         r.cover = Aweme.firstUrl(o.optJSONObject("cover"));
         if (r.cover.isEmpty()) r.cover = Aweme.firstUrl(o.optJSONObject("dynamic_cover"));
@@ -47,8 +58,13 @@ public class LiveRoom {
         if (owner != null) {
             r.nick = owner.optString("nickname", "");
             r.webRid = owner.optString("web_rid", "");
+            r.ownerId = Aweme.optId(owner, "id_str");
+            if (r.ownerId.isEmpty()) r.ownerId = Aweme.optId(owner, "id");
+            if (r.ownerId.isEmpty()) r.ownerId = Aweme.optId(owner, "uid");
+            r.ownerSecUid = owner.optString("sec_uid", "");
             r.avatar = Aweme.firstUrl(owner.optJSONObject("avatar_thumb"));
         }
+        if (r.webRid.isEmpty()) r.webRid = o.optString("web_rid", "");
         JSONObject stats = o.optJSONObject("stats");
         if (stats != null) r.viewers = stats.optLong("user_count");
         JSONObject su = o.optJSONObject("stream_url");
@@ -59,8 +75,33 @@ public class LiveRoom {
             fillMap(su.optJSONObject("flv_pull_url"), r.flvMap);
             r.flvUrl = pick(su.optJSONObject("flv_pull_url"));
             if (r.flvUrl.isEmpty()) r.flvUrl = su.optString("rtmp_pull_url", "");
+            if (!r.playable()) r.readSdkStreams(su);
         }
         return r;
+    }
+
+    public boolean playable() {
+        return hlsUrl.startsWith("http") || flvUrl.startsWith("http")
+                || !hlsMap.isEmpty() || !flvMap.isEmpty();
+    }
+
+    private void readSdkStreams(JSONObject streamUrl) {
+        JSONObject sdk = streamUrl.optJSONObject("live_core_sdk_data");
+        JSONObject pull = sdk == null ? null : sdk.optJSONObject("pull_data");
+        if (pull == null) return;
+        try {
+            JSONObject data = new JSONObject(pull.optString("stream_data")).optJSONObject("data");
+            if (data == null) return;
+            for (String quality : new String[]{"hd", "sd", "origin", "uhd", "ld"}) {
+                JSONObject entry = data.optJSONObject(quality);
+                JSONObject main = entry == null ? null : entry.optJSONObject("main");
+                if (main == null) continue;
+                String hls = main.optString("hls", "");
+                String flv = main.optString("flv", "");
+                if (hls.startsWith("http")) hlsMap.put(quality, hls);
+                if (flv.startsWith("http")) flvMap.put(quality, flv);
+            }
+        } catch (org.json.JSONException ignored) {}
     }
 
     private static void fillMap(JSONObject map, Map<String, String> out) {

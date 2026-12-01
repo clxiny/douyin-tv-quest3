@@ -71,7 +71,7 @@ jobs:
           "$tools/zipalign" -c -p 4 "$signed"
           unzip -tq "$signed"
           badging=$("$tools/aapt2" dump badging "$signed")
-          grep -F "package: name='ink.pengfei.douyin' versionCode='1009' versionName='1.0.9'" <<< "$badging"
+          grep -F "package: name='ink.pengfei.douyin' versionCode='1010' versionName='1.0.10'" <<< "$badging"
           (cd dist && sha256sum ./*.apk | tee SHA256SUMS)
 
       - uses: actions/upload-artifact@v4

@@ -35,8 +35,8 @@ esac
 BT="$SDK/build-tools/35.0.0"
 PLATFORM="$SDK/platforms/android-35/android.jar"
 OUT="$ROOT/build"
-VERSION_CODE="${DOUYIN_VERSION_CODE:-1009}"
-VERSION_NAME="${DOUYIN_VERSION_NAME:-1.0.9}"
+VERSION_CODE="${DOUYIN_VERSION_CODE:-1010}"
+VERSION_NAME="${DOUYIN_VERSION_NAME:-1.0.10}"
 
 rm -rf "$OUT"
 mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
