@@ -21,6 +21,7 @@ import android.widget.TextView;
 
 import ink.pengfei.douyin.model.Friend;
 import ink.pengfei.douyin.model.LiveRoom;
+import ink.pengfei.douyin.net.DouyinApi;
 import ink.pengfei.douyin.ui.IconView;
 import ink.pengfei.douyin.ui.Ui;
 import ink.pengfei.douyin.util.Async;
@@ -197,7 +198,8 @@ public class FollowingActivity extends Activity {
             if (!acceptResult()) return;
             lives.loading = false;
             if (page == null) {
-                lives.error = "关注直播加载失败";
+                lives.error = error instanceof DouyinApi.FollowingLiveException
+                        ? error.getMessage() : "关注直播加载失败，请检查网络后重试";
             } else {
                 lives.loaded = true;
                 lives.error = "";

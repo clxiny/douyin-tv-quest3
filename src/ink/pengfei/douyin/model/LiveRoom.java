@@ -35,11 +35,15 @@ public class LiveRoom implements Serializable {
         for (int i = 0; i < data.length(); i++) {
             JSONObject wrap = data.optJSONObject(i);
             if (wrap == null) continue;
-            JSONObject o = wrap.optJSONObject("data");
+            JSONObject o = wrap.optJSONObject("room");
+            if (o == null) o = wrap.optJSONObject("data");
             if (o == null) o = wrap;
             if (allowRoomLookup && o.optInt("status", 2) != 2) continue;
             LiveRoom r = from(o);
-            if (r != null && !r.id.isEmpty()
+            if (r == null) continue;
+            String webRid = wrap.optString("web_rid", "");
+            if (!webRid.isEmpty()) r.webRid = webRid;
+            if (!r.id.isEmpty()
                     && (r.playable() || (allowRoomLookup && r.webRid.matches("[0-9]{1,22}")))) out.add(r);
         }
         return out;

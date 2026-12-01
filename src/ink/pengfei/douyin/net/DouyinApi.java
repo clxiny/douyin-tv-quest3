@@ -535,30 +535,25 @@ public final class DouyinApi {
     }
 
     public List<LiveRoom> liveFeed(int count) throws IOException {
-        return liveList("/webcast/feed/", count, true);
+        Map<String, String> p = liveParams();
+        p.put("count", String.valueOf(count));
+        p.put("offset", String.valueOf(liveFeedOffset));
+        JSONObject o = json(getJson(LIVE_HOST, "/webcast/feed/", p, LIVE_HOST + "/", false));
+        if (o == null) return new ArrayList<>();
+        List<LiveRoom> rooms = LiveRoom.list(o.optJSONArray("data"));
+        liveFeedOffset += rooms.size();
+        return rooms;
     }
 
     public List<LiveRoom> liveFollowing(int count) throws IOException {
-        return liveList("/webcast/web/feed/follow/", count, false);
+        FollowingLivePage page = followingLivePage(liveFollowOffset, count, false);
+        liveFollowOffset = page.nextOffset;
+        return page.rooms;
     }
 
     public void resetLiveOffsets() {
         liveFeedOffset = 0;
         liveFollowOffset = 0;
-    }
-
-    private List<LiveRoom> liveList(String path, int count, boolean recommend) throws IOException {
-        Map<String, String> p = liveParams();
-        p.put("count", String.valueOf(count));
-        p.put("offset", String.valueOf(recommend ? liveFeedOffset : liveFollowOffset));
-        JSONObject o = json(getJson(LIVE_HOST, path, p, LIVE_HOST + "/", false));
-        if (o == null) return new ArrayList<>();
-        List<LiveRoom> list = LiveRoom.list(o.optJSONArray("data"));
-        if (!list.isEmpty()) {
-            if (recommend) liveFeedOffset += list.size();
-            else liveFollowOffset += list.size();
-        }
-        return list;
     }
 
     private Map<String, String> liveParams() {
@@ -593,25 +588,55 @@ public final class DouyinApi {
         }
     }
 
+    public static final class FollowingLiveException extends IOException {
+        private FollowingLiveException(String message) {
+            super(message);
+        }
+    }
+
     /** Independent pagination for the room picker and the recommendation feed. */
     public FollowingLivePage followingLivePage(int offset) throws IOException {
-        if (!loggedIn()) throw new IOException("请先扫码登录");
-        final int count = 20;
-        Map<String, String> p = liveParams();
+        return followingLivePage(offset, 20, true);
+    }
+
+    private FollowingLivePage followingLivePage(int offset, int count, boolean allowLookup) throws IOException {
+        if (!loggedIn()) throw new FollowingLiveException("请先扫码登录");
+        Map<String, String> p = base();
+        p.put("scene", "aweme_pc_follow_top");
+        p.put("version_code", "170400");
+        p.put("version_name", "17.4.0");
+        p.put("update_version_code", "170400");
+        p.put("pc_libra_divert", "Windows");
+        p.put("verifyFp", cookies.get("s_v_web_id"));
+        p.put("fp", cookies.get("s_v_web_id"));
+        p.put("msToken", cookies.get("msToken"));
         p.put("count", String.valueOf(count));
         p.put("offset", String.valueOf(offset));
-        JSONObject o = json(getJson(LIVE_HOST, "/webcast/web/feed/follow/", p, LIVE_HOST + "/", false));
-        if (o == null || o.optInt("status_code", 0) != 0) throw new IOException("关注直播加载失败");
+        Http.Resp response = getJson(HOST, "/webcast/web/feed/follow/", p, HOST + "/?recommend=1", true);
+        JSONObject o = json(response);
+        int code = o == null ? -1 : o.optInt("status_code", -1);
+        if (response.status != 200 || code != 0) {
+            Diag.w("follow-live", "http=" + response.status + " code=" + code);
+            if (code == 20003) throw new FollowingLiveException("抖音要求登录后查看关注直播");
+            String detail = response.status != 200 ? "HTTP " + response.status
+                    : (code == -1 ? "响应格式异常" : "接口状态 " + code);
+            throw new FollowingLiveException("关注直播加载失败（" + detail + "）");
+        }
         JSONArray data = o.optJSONArray("data");
         JSONObject page = o.optJSONObject("data");
         if (page != null) data = page.optJSONArray("data");
         else page = o;
         int received = data == null ? 0 : data.length();
+        List<LiveRoom> rooms = LiveRoom.list(data, allowLookup);
+        Diag.i("follow-live", "http=200 code=0 offset=" + offset + " received=" + received
+                + " rooms=" + rooms.size());
         int next = page.optInt("offset", offset);
         if (next <= offset) next = offset + received;
-        boolean more = page.has("has_more")
-                ? page.optBoolean("has_more") || page.optInt("has_more") == 1 : received >= count;
-        return new FollowingLivePage(LiveRoom.list(data, true), next, more && received != 0);
+        JSONObject extra = o.optJSONObject("extra");
+        JSONObject pagination = !page.has("has_more") && extra != null && extra.has("has_more") ? extra : page;
+        boolean more = pagination.has("has_more")
+                ? pagination.optBoolean("has_more") || pagination.optInt("has_more") == 1 : received >= count;
+        return new FollowingLivePage(rooms, next, more && received != 0);
     }
 
     public LiveRoom liveRoom(String webRid) throws IOException {

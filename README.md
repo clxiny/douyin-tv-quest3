@@ -8,7 +8,7 @@
 
 本项目基于抖音TV 1.0.8 开发，并遵循上游的 GPL-3.0 开源协议。 [上游项目 Amor5207/douyin-tv](https://github.com/Amor5207/douyin-tv)
 
-[![Quest 3](https://img.shields.io/badge/Quest%203-1.0.10-2ea44f?style=flat-square)](https://github.com/clxiny/douyin-tv-quest3/actions/workflows/quest-apk.yml)
+[![Quest 3](https://img.shields.io/badge/Quest%203-1.0.11-2ea44f?style=flat-square)](https://github.com/clxiny/douyin-tv-quest3/actions/workflows/quest-apk.yml)
 [![Android](https://img.shields.io/badge/Android-6.0%2B-3ddc84?style=flat-square&logo=android&logoColor=white)](#系统要求与安装)
 [![Arch](https://img.shields.io/badge/arch-ARMv7%20%7C%20ARM64%20%7C%20x86%20%7C%20x86__64-16a34a?style=flat-square)](https://github.com/Amor5207/douyin-tv/releases/latest)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
@@ -21,7 +21,7 @@
 
 </div>
 
-## Quest 3 特别优化 · 1.0.10
+## Quest 3 特别优化 · 1.0.11
 
 播放时缩放 Quest 窗口，视频和直播画面随窗口重新布局。看推荐或视频列表时，把手柄射线指向应用窗口即可用摇杆操作，无需先扣扳机。
 
@@ -35,7 +35,7 @@
 - **关注博主** — 从「我的 → 关注博主」打开已关注的账号，按昵称或抖音号筛选已加载的列表，选中博主后浏览作品。作者正在直播时，主页会显示「看直播」。
 - **关注直播** — 从「直播 → 关注直播」选择正在开播的博主。点「指定直播间」可输入房间号或 `live.douyin.com` 网页链接。
 
-在 [GitHub Actions](https://github.com/clxiny/douyin-tv-quest3/actions/workflows/quest-apk.yml) 下载 `DouyinTV-Quest3-APK`。Quest 3 版的包名为 `ink.pengfei.douyin`，内部版本号为 `1010`。
+在 [GitHub Actions](https://github.com/clxiny/douyin-tv-quest3/actions/workflows/quest-apk.yml) 下载 `DouyinTV-Quest3-APK`。Quest 3 版的包名为 `ink.pengfei.douyin`，内部版本号为 `1011`。
 
 Quest 3 版使用独立签名。首次从上游版本迁移时，需要卸载原版再安装并重新扫码登录。此后的 Quest 3 构建使用同一签名，可以覆盖更新。
 
@@ -94,8 +94,8 @@ GitHub Actions 使用仓库的 `DOUYIN_KEYSTORE_B64`（Base64 编码的 PKCS#12 
 
 | 项目 | 数值 |
 | --- | --- |
-| Quest 3 版 | `1.0.10` |
-| 内部版本号 | `1010` |
+| Quest 3 版 | `1.0.11` |
+| 内部版本号 | `1011` |
 | Android 包名 | `ink.pengfei.douyin` |
 
 ---
@@ -109,7 +109,7 @@ GitHub Actions 使用仓库的 `DOUYIN_KEYSTORE_B64`（Base64 编码的 PKCS#12 
 | 解码能力 | 支持 H.264 / H.265 硬件解码 |
 | 架构兼容 | 纯 Java 实现，32 位 / 64 位 ARM 与 x86 全架构通用 |
 
-1. 打开最近一次成功的构建，从 `DouyinTV-Quest3-APK` 产物中解压出 `DouyinTV-1.0.10-Quest3.apk`。 [GitHub Actions](https://github.com/clxiny/douyin-tv-quest3/actions/workflows/quest-apk.yml)
+1. 打开最近一次成功的构建，从 `DouyinTV-Quest3-APK` 产物中解压出 `DouyinTV-1.0.11-Quest3.apk`。 [GitHub Actions](https://github.com/clxiny/douyin-tv-quest3/actions/workflows/quest-apk.yml)
 2. 通过 ADB 或侧载工具安装 APK 到 Quest 3。
 3. 在头显中打开应用，使用手机抖音 App 扫码登录。
 
@@ -138,7 +138,7 @@ sh build.sh
 如需自定义版本号或签名密钥，可通过环境变量覆盖：
 
 ```shell
-DOUYIN_VERSION_NAME=1.0.10 DOUYIN_VERSION_CODE=1010 sh build.sh
+DOUYIN_VERSION_NAME=1.0.11 DOUYIN_VERSION_CODE=1011 sh build.sh
 ```
 
 首次构建时若 `libs/media3/jars` 不存在，脚本会自动运行 `tools/FetchMedia3.java` 拉取 Media3 1.5.1 依赖并预编译 DEX。
