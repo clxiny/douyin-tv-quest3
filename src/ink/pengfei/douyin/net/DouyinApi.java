@@ -580,11 +580,14 @@ public final class DouyinApi {
         public final List<LiveRoom> rooms;
         public final int nextOffset;
         public final boolean hasMore;
+        public final boolean hadUnrecognizedRooms;
 
-        private FollowingLivePage(List<LiveRoom> rooms, int nextOffset, boolean hasMore) {
+        private FollowingLivePage(List<LiveRoom> rooms, int nextOffset, boolean hasMore,
+                                  boolean hadUnrecognizedRooms) {
             this.rooms = rooms;
             this.nextOffset = nextOffset;
             this.hasMore = hasMore;
+            this.hadUnrecognizedRooms = hadUnrecognizedRooms;
         }
     }
 
@@ -630,13 +633,36 @@ public final class DouyinApi {
         List<LiveRoom> rooms = LiveRoom.list(data, allowLookup);
         Diag.i("follow-live", "http=200 code=0 offset=" + offset + " received=" + received
                 + " rooms=" + rooms.size());
+        boolean unrecognized = allowLookup && received > 0 && rooms.isEmpty();
+        if (unrecognized) {
+            for (int i = 0; i < Math.min(received, 2); i++) {
+                JSONObject row = data.optJSONObject(i);
+                if (row == null) continue;
+                JSONObject room = row.optJSONObject("room");
+                JSONObject nested = row.optJSONObject("data");
+                Diag.w("follow-live", "entry=" + structuralKeys(row)
+                        + " room=" + structuralKeys(room) + " nested=" + structuralKeys(nested)
+                        + " roomStatus=" + (room == null ? -1 : room.optInt("status", -1)));
+            }
+        }
         int next = page.optInt("offset", offset);
         if (next <= offset) next = offset + received;
         JSONObject extra = o.optJSONObject("extra");
         JSONObject pagination = !page.has("has_more") && extra != null && extra.has("has_more") ? extra : page;
         boolean more = pagination.has("has_more")
                 ? pagination.optBoolean("has_more") || pagination.optInt("has_more") == 1 : received >= count;
-        return new FollowingLivePage(rooms, next, more && received != 0);
+        return new FollowingLivePage(rooms, next, more && received != 0, unrecognized);
+    }
+
+    private static String structuralKeys(JSONObject object) {
+        if (object == null) return "-";
+        List<String> keys = new ArrayList<>();
+        java.util.Iterator<String> it = object.keys();
+        while (it.hasNext() && keys.size() < 20) {
+            String key = it.next();
+            if (key.matches("[a-z_]{1,32}")) keys.add(key);
+        }
+        return keys.toString();
     }
 
     public LiveRoom liveRoom(String webRid) throws IOException {

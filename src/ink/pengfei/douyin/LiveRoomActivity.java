@@ -66,7 +66,7 @@ public class LiveRoomActivity extends Activity implements LiveFeedView.Host {
         back.requestFocus();
 
         LiveRoom selected = (LiveRoom) getIntent().getSerializableExtra(ROOM);
-        if (selected != null && selected.playable()) {
+        if (selected != null && !selected.id.isEmpty() && selected.playable()) {
             play(selected);
         } else {
             String webRid = selected == null ? getIntent().getStringExtra(WEB_RID) : selected.webRid;

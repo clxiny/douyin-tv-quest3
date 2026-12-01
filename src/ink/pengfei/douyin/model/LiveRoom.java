@@ -35,18 +35,31 @@ public class LiveRoom implements Serializable {
         for (int i = 0; i < data.length(); i++) {
             JSONObject wrap = data.optJSONObject(i);
             if (wrap == null) continue;
-            JSONObject o = wrap.optJSONObject("room");
-            if (o == null) o = wrap.optJSONObject("data");
-            if (o == null) o = wrap;
-            if (allowRoomLookup && o.optInt("status", 2) != 2) continue;
-            LiveRoom r = from(o);
-            if (r == null) continue;
-            String webRid = wrap.optString("web_rid", "");
-            if (!webRid.isEmpty()) r.webRid = webRid;
-            if (!r.id.isEmpty()
-                    && (r.playable() || (allowRoomLookup && r.webRid.matches("[0-9]{1,22}")))) out.add(r);
+            JSONObject envelope = object(wrap, "data");
+            if (envelope == null) envelope = wrap;
+            JSONObject payload = object(wrap, "room");
+            if (payload == null) payload = object(envelope, "room");
+            if (payload == null) payload = envelope;
+            if (allowRoomLookup && payload.optInt("status", 2) == 4) continue;
+            LiveRoom room = from(payload);
+            String webRid = wrap.optString("web_rid", envelope.optString("web_rid", room.webRid));
+            if (!webRid.isEmpty()) room.webRid = webRid;
+            if ((!room.id.isEmpty() && room.playable())
+                    || (allowRoomLookup && room.webRid.matches("[0-9]{1,22}"))) out.add(room);
         }
         return out;
+    }
+
+    private static JSONObject object(JSONObject parent, String key) {
+        JSONObject child = parent.optJSONObject(key);
+        if (child != null) return child;
+        Object value = parent.opt(key);
+        if (value instanceof String && ((String) value).trim().startsWith("{")) {
+            try {
+                return new JSONObject((String) value);
+            } catch (org.json.JSONException ignored) {}
+        }
+        return null;
     }
 
     public static LiveRoom from(JSONObject o) {

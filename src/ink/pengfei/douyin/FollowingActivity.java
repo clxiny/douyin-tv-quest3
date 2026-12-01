@@ -205,12 +205,17 @@ public class FollowingActivity extends Activity {
                 lives.error = "";
                 int before = lives.items.size();
                 for (LiveRoom room : page.rooms) {
-                    lives.items.put(room.id, room);
+                    lives.items.put(room.id.isEmpty() ? "web:" + room.webRid : room.id, room);
                     if (!room.ownerSecUid.isEmpty()) liveByAuthor.put(room.ownerSecUid, room);
                     if (!room.ownerId.isEmpty()) liveByAuthor.put(room.ownerId, room);
                 }
                 lives.cursor = page.nextOffset;
                 lives.hasMore = page.hasMore && (cursor == 0 || lives.items.size() > before);
+                if (page.rooms.isEmpty() && page.hadUnrecognizedRooms && lives.items.isEmpty()) {
+                    lives.error = "已收到关注直播列表，但暂无可识别的直播间";
+                    lives.hasMore = true;
+                    lives.cursor = 0;
+                }
             }
             render();
         });
