@@ -18,7 +18,9 @@ case "$OS" in
         ;;
     *)
         SDK="${ANDROID_SDK_ROOT:-/root/toolchains/android/Sdk}"
-        if [ -d "/usr/lib/jvm/java-17-openjdk-amd64/bin" ]; then
+        if [ -n "${JAVA_HOME:-}" ]; then
+            JDK="$JAVA_HOME/bin"
+        elif [ -d "/usr/lib/jvm/java-17-openjdk-amd64/bin" ]; then
             JDK="/usr/lib/jvm/java-17-openjdk-amd64/bin"
         else
             JDK="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}/bin"
@@ -31,8 +33,8 @@ esac
 BT="$SDK/build-tools/35.0.0"
 PLATFORM="$SDK/platforms/android-35/android.jar"
 OUT="$ROOT/build"
-VERSION_CODE="${DOUYIN_VERSION_CODE:-1008}"
-VERSION_NAME="${DOUYIN_VERSION_NAME:-1.0.8}"
+VERSION_CODE="${DOUYIN_VERSION_CODE:-1009}"
+VERSION_NAME="${DOUYIN_VERSION_NAME:-1.0.9}"
 
 rm -rf "$OUT"
 mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
@@ -90,6 +92,14 @@ done
 
 (cd "$OUT/dex" && "$JDK/jar$EXE" uf "$OUT/unsigned.apk" classes*.dex)
 "$BT/zipalign$EXE" -p -f 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
+
+if [ "${DOUYIN_BUILD_UNSIGNED:-0}" = 1 ]; then
+    APK_UNSIGNED="$OUT/DouyinTV-$VERSION_NAME-unsigned.apk"
+    mv "$OUT/aligned.apk" "$APK_UNSIGNED"
+    "$BT/zipalign$EXE" -c -p 4 "$APK_UNSIGNED"
+    echo "OK: $APK_UNSIGNED"
+    exit 0
+fi
 
 if [ ! -f "$ROOT/debug.keystore" ]; then
     "$JDK/keytool$EXE" -genkeypair -keystore "$ROOT/debug.keystore" \

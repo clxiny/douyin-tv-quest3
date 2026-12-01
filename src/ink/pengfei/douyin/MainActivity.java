@@ -8,6 +8,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.FocusFinder;
 import android.view.View;
 import android.view.ViewGroup;
@@ -780,8 +781,9 @@ public class MainActivity extends Activity implements FeedView.Host {
     }
 
     @Override
-    public boolean dispatchGenericMotionEvent(android.view.MotionEvent ev) {
-        return super.dispatchGenericMotionEvent(ev);
+    public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (selected == TAB_FEED && feed != null && feed.handleQuestScroll(event)) return true;
+        return super.dispatchGenericMotionEvent(event);
     }
 
     private void openNavigation() {

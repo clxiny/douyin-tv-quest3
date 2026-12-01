@@ -21,6 +21,21 @@
 
 </div>
 
+## Quest 3 版 · 1.0.9
+
+播放时缩放 Quest 窗口，视频和直播画面随窗口重新布局。看推荐或视频列表时，把手柄射线指向应用窗口即可用摇杆操作，无需先扣扳机。
+
+| 摇杆方向 | 操作 |
+| --- | --- |
+| 上 | 上一个视频 |
+| 下 | 下一个视频 |
+| 左 | 呼出播放控件，或从右侧栏返回播放控件 |
+| 右 | 呼出或进入右侧操作栏 |
+
+在 [GitHub Actions](https://github.com/clxiny/douyin-tv-quest3/actions/workflows/quest-apk.yml) 下载构建产物。Quest 3 版保留包名 `ink.pengfei.douyin`，内部版本号为 `1009`。覆盖安装需要与已装 APK 相同的签名。
+
+如有原版发布签名，在私有仓库的 Actions Secrets 配置 `DOUYIN_KEYSTORE_B64`（Base64 编码的原 keystore）和 `DOUYIN_STORE_PASSWORD`。可选填 `DOUYIN_KEY_ALIAS` 与 `DOUYIN_KEY_PASSWORD`，密钥密码默认使用 keystore 密码。构建会与上游 1.0.8 APK 核对签名证书，通过后上传 `DouyinTV-Quest3-APK`。未配置密钥时，`DouyinTV-Quest3-unsigned` 仅供后续签名。
+
 ## 简介
 
 **抖音TV 1.0.8** 是面向智能电视、投影仪与 Android TV 盒子的抖音第三方原生客户端：
@@ -74,8 +89,8 @@
 
 | 项目 | 数值 |
 | --- | --- |
-| 当前版本 | `1.0.8` |
-| 内部版本号 | `1008` |
+| Quest 3 版 | `1.0.9` |
+| 内部版本号 | `1009` |
 | Android 包名 | `ink.pengfei.douyin` |
 
 ---
@@ -118,7 +133,7 @@ sh build.sh
 如需自定义版本号或签名密钥，可通过环境变量覆盖：
 
 ```shell
-DOUYIN_VERSION_NAME=1.0.8 DOUYIN_VERSION_CODE=1008 sh build.sh
+DOUYIN_VERSION_NAME=1.0.9 DOUYIN_VERSION_CODE=1009 sh build.sh
 ```
 
 首次构建时若 `libs/media3/jars` 不存在，脚本会自动运行 `tools/FetchMedia3.java` 拉取 Media3 1.5.1 依赖并预编译 DEX。

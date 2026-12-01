@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -217,6 +218,12 @@ public class PlayerActivity extends Activity implements FeedView.Host {
                 }
             }
         });
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (feed != null && feed.handleQuestScroll(event)) return true;
+        return super.dispatchGenericMotionEvent(event);
     }
 
     /** 刷新历史记录条目的最新服务端点赞状态，避免展示本地旧缓存。 */

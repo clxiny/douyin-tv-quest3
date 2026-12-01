@@ -8,6 +8,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -77,6 +78,7 @@ public class FeedView extends FrameLayout {
     private boolean resumeAfterPanel;
 
     private static final long LONG_PRESS_SEEK_MS = 400L;
+    private static final long QUEST_SCROLL_GAP_MS = 200L;
     /** 等当前视频真正出帧并稳定后再预载，避免起播阶段抢解码器/带宽。 */
     private static final long PRELOAD_DELAY_MS = 1500L;
 
@@ -84,6 +86,8 @@ public class FeedView extends FrameLayout {
     private boolean arrowTracking;
     private boolean arrowLongPressed;
     private boolean arrowHeld;
+    private int lastQuestDirection;
+    private long lastQuestScrollTime;
     private TextView seekHud;
     private int consecutiveErrors;
     private Runnable pendingErrorSkip;
@@ -374,6 +378,39 @@ public class FeedView extends FrameLayout {
         return super.dispatchKeyEvent(event);
     }
 
+    public boolean handleQuestScroll(MotionEvent event) {
+        if (!Ui.isQuest() || event.getActionMasked() != MotionEvent.ACTION_SCROLL
+                || !event.isFromSource(InputDevice.SOURCE_CLASS_POINTER)
+                || !isShown() || !playbackEnabled || overlayOpen() || current() == null) return false;
+
+        float horizontal = event.getAxisValue(MotionEvent.AXIS_HSCROLL);
+        float vertical = event.getAxisValue(MotionEvent.AXIS_VSCROLL);
+        if (horizontal == 0f && vertical == 0f) {
+            lastQuestDirection = 0;
+            return false;
+        }
+        boolean verticalMove = Math.abs(vertical) >= Math.abs(horizontal);
+        int direction = verticalMove
+                ? (vertical > 0 ? KeyEvent.KEYCODE_DPAD_UP : KeyEvent.KEYCODE_DPAD_DOWN)
+                : (horizontal < 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT);
+        long now = event.getEventTime();
+        // Horizon OS sends relative scroll events for as long as the stick is held.
+        boolean continued = direction == lastQuestDirection && now - lastQuestScrollTime < QUEST_SCROLL_GAP_MS;
+        lastQuestDirection = direction;
+        lastQuestScrollTime = now;
+        if (continued) return true;
+
+        if (verticalMove) {
+            int step = vertical > 0 ? -1 : 1;
+            navigate(index + step, step);
+        } else {
+            VideoPage page = pages[curSlot];
+            if (horizontal < 0 && !page.isChromeVisible()) page.revealControls();
+            else tapHorizontal(page, horizontal < 0 ? -1 : 1);
+        }
+        return true;
+    }
+
     private boolean handleHorizontalKey(KeyEvent event, VideoPage curPage, int dir) {
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             if (event.getRepeatCount() == 0) {
@@ -397,23 +434,25 @@ public class FeedView extends FrameLayout {
                     handler.postDelayed(dismissSeek, 700);
                     if (curPage != null && curPage.isChromeVisible()) curPage.resetChromeTimeout();
                 } else if (!event.isCanceled() && curPage != null) {
-                    if (!curPage.isChromeVisible()) {
-                        if (dir > 0) curPage.revealRightRail();
-                    } else if (curPage.isCenterToggleFocused()) {
-                        if (dir > 0) curPage.focusRightRail();
-                        else curPage.hideChrome();
-                    } else if (curPage.isRightRailFocused()) {
-                        if (dir < 0) curPage.focusCenterToggle();
-                        else curPage.resetChromeTimeout();
-                    } else {
-                        if (dir > 0) curPage.focusRightRail();
-                        else curPage.hideChrome();
-                    }
+                    tapHorizontal(curPage, dir);
                 }
             }
             return true;
         }
         return false;
+    }
+
+    private void tapHorizontal(VideoPage page, int dir) {
+        if (!page.isChromeVisible()) {
+            if (dir > 0) page.revealRightRail();
+        } else if (dir < 0) {
+            if (page.isRightRailFocused()) page.focusCenterToggle();
+            else page.hideChrome();
+        } else if (page.isRightRailFocused()) {
+            page.resetChromeTimeout();
+        } else {
+            page.focusRightRail();
+        }
     }
 
     private void beginLongSeek() {
