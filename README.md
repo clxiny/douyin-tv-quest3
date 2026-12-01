@@ -32,9 +32,11 @@
 | 左 | 呼出播放控件，或从右侧栏返回播放控件 |
 | 右 | 呼出或进入右侧操作栏 |
 
-在 [GitHub Actions](https://github.com/clxiny/douyin-tv-quest3/actions/workflows/quest-apk.yml) 下载构建产物。Quest 3 版保留包名 `ink.pengfei.douyin`，内部版本号为 `1009`。覆盖安装需要与已装 APK 相同的签名。
+在 [GitHub Actions](https://github.com/clxiny/douyin-tv-quest3/actions/workflows/quest-apk.yml) 下载 `DouyinTV-Quest3-APK`。Quest 3 版的包名为 `ink.pengfei.douyin`，内部版本号为 `1009`。
 
-如有原版发布签名，在私有仓库的 Actions Secrets 配置 `DOUYIN_KEYSTORE_B64`（Base64 编码的原 keystore）和 `DOUYIN_STORE_PASSWORD`。可选填 `DOUYIN_KEY_ALIAS` 与 `DOUYIN_KEY_PASSWORD`，密钥密码默认使用 keystore 密码。构建会与上游 1.0.8 APK 核对签名证书，通过后上传 `DouyinTV-Quest3-APK`。未配置密钥时，`DouyinTV-Quest3-unsigned` 仅供后续签名。
+Quest 3 版使用独立签名。首次从上游版本迁移时，需要卸载原版再安装并重新扫码登录。此后的 Quest 3 构建使用同一签名，可以覆盖更新。
+
+工作流使用私有仓库 Actions Secrets 中的 `DOUYIN_KEYSTORE_B64`（Base64 编码的 PKCS#12 签名库）和 `DOUYIN_STORE_PASSWORD`，校验 Quest 3 版签名证书后上传 APK。
 
 ## 简介
 

@@ -39,56 +39,44 @@ jobs:
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
           sh build.sh
 
-      - name: Verify package and original signing certificate
-        id: verify
+      - name: Sign and verify the Quest 3 APK
         env:
           DOUYIN_KEYSTORE_B64: ${{ secrets.DOUYIN_KEYSTORE_B64 }}
           DOUYIN_STORE_PASSWORD: ${{ secrets.DOUYIN_STORE_PASSWORD }}
-          DOUYIN_KEY_PASSWORD: ${{ secrets.DOUYIN_KEY_PASSWORD }}
-          DOUYIN_KEY_ALIAS: ${{ secrets.DOUYIN_KEY_ALIAS }}
         run: |
+          if [[ -z "$DOUYIN_KEYSTORE_B64" || -z "$DOUYIN_STORE_PASSWORD" ]]; then
+            echo "::error::Missing Quest 3 signing secrets."
+            exit 1
+          fi
           tools="$ANDROID_HOME/build-tools/35.0.0"
           apks=("$PWD"/build/DouyinTV-*-unsigned.apk)
           apk="${apks[0]}"
-          unzip -tq "$apk"
-          badging=$("$tools/aapt2" dump badging "$apk")
-          grep -F "package: name='ink.pengfei.douyin' versionCode='1009' versionName='1.0.9'" <<< "$badging"
 
-          # Verified against the signed upstream v1.0.8 release APK.
-          upstream_cert=f442b1bccb7716f9bcc72569e52423e5e4994f32e0566203c697bf597edb4ecf
-
+          key_file=$(mktemp "$RUNNER_TEMP/douyin-signing.XXXXXX")
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s' "$DOUYIN_KEYSTORE_B64" | base64 --decode > "$key_file"
           mkdir dist
-          artifact=DouyinTV-Quest3-unsigned
-          if [[ -n "$DOUYIN_KEYSTORE_B64" ]]; then
-            key_file=$(mktemp "$RUNNER_TEMP/douyin-signing.XXXXXX")
-            trap 'rm -f "$key_file"' EXIT
-            printf '%s' "$DOUYIN_KEYSTORE_B64" | base64 --decode > "$key_file"
-            export DOUYIN_KEY_PASSWORD="${DOUYIN_KEY_PASSWORD:-$DOUYIN_STORE_PASSWORD}"
-            alias_option=()
-            if [[ -n "$DOUYIN_KEY_ALIAS" ]]; then
-              alias_option=(--ks-key-alias "$DOUYIN_KEY_ALIAS")
-            fi
-            signed="dist/$(basename "${apk%-unsigned.apk}")-Quest3.apk"
-            "$tools/apksigner" sign --ks "$key_file" --ks-pass env:DOUYIN_STORE_PASSWORD \
-              --key-pass env:DOUYIN_KEY_PASSWORD "${alias_option[@]}" --out "$signed" "$apk"
-            signed_cert=$("$tools/apksigner" verify --print-certs "$signed" |
-              sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p')
-            if [[ "$signed_cert" != "$upstream_cert" ]]; then
-              echo "::error::APK signing certificate does not match upstream v1.0.8."
-              exit 1
-            fi
-            "$tools/zipalign" -c -p 4 "$signed"
-            artifact=DouyinTV-Quest3-APK
-          else
-            cp "$apk" "dist/$(basename "${apk%-unsigned.apk}")-Quest3-unsigned.apk"
-            echo "::notice::Original keystore is unavailable. The unsigned APK is for signing only."
+          signed="dist/$(basename "${apk%-unsigned.apk}")-Quest3.apk"
+          "$tools/apksigner" sign --ks "$key_file" --ks-type PKCS12 \
+            --ks-pass env:DOUYIN_STORE_PASSWORD --out "$signed" "$apk"
+
+          quest_cert=1898f1c093d85e8ea50ff06f38ae733d24464a8842733cc39f9b6267753c475d
+          verification=$("$tools/apksigner" verify --verbose --print-certs "$signed")
+          printf '%s\n' "$verification"
+          signed_cert=$(sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' <<< "$verification")
+          if [[ "$signed_cert" != "$quest_cert" ]]; then
+            echo "::error::APK signing certificate does not match the Quest 3 release key."
+            exit 1
           fi
+          "$tools/zipalign" -c -p 4 "$signed"
+          unzip -tq "$signed"
+          badging=$("$tools/aapt2" dump badging "$signed")
+          grep -F "package: name='ink.pengfei.douyin' versionCode='1009' versionName='1.0.9'" <<< "$badging"
           (cd dist && sha256sum ./*.apk | tee SHA256SUMS)
-          echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.verify.outputs.artifact }}
+          name: DouyinTV-Quest3-APK
           path: |
             dist/*.apk
             dist/SHA256SUMS
