@@ -2,11 +2,11 @@
 
 <img src="docs/assets/icon.png" width="128" height="128" alt="抖音TV">
 
-# 抖音TV
+# 抖音TV · Quest 3 特别优化版
 
-**用遥控器大屏刷抖音、看直播，沉浸式电视与投影仪体验。**
+**面向 Meta Quest 3 的第三方抖音 2D 窗口客户端，适配窗口缩放与 Touch Plus 手柄。**
 
-抖音第三方 **Android 电视 / 投影仪客户端**
+本项目基于抖音TV 1.0.8 开发，并遵循上游的 GPL-3.0 开源协议。 [上游项目 Amor5207/douyin-tv](https://github.com/Amor5207/douyin-tv)
 
 [![Quest 3](https://img.shields.io/badge/Quest%203-1.0.9-2ea44f?style=flat-square)](https://github.com/clxiny/douyin-tv-quest3/actions/workflows/quest-apk.yml)
 [![Android](https://img.shields.io/badge/Android-6.0%2B-3ddc84?style=flat-square&logo=android&logoColor=white)](#系统要求与安装)
@@ -21,7 +21,7 @@
 
 </div>
 
-## Quest 3 版 · 1.0.9
+## Quest 3 特别优化 · 1.0.9
 
 播放时缩放 Quest 窗口，视频和直播画面随窗口重新布局。看推荐或视频列表时，把手柄射线指向应用窗口即可用摇杆操作，无需先扣扳机。
 
@@ -36,9 +36,9 @@
 
 Quest 3 版使用独立签名。首次从上游版本迁移时，需要卸载原版再安装并重新扫码登录。此后的 Quest 3 构建使用同一签名，可以覆盖更新。
 
-工作流使用私有仓库 Actions Secrets 中的 `DOUYIN_KEYSTORE_B64`（Base64 编码的 PKCS#12 签名库）和 `DOUYIN_STORE_PASSWORD`，校验 Quest 3 版签名证书后上传 APK。
+GitHub Actions 使用仓库的 `DOUYIN_KEYSTORE_B64`（Base64 编码的 PKCS#12 签名库）和 `DOUYIN_STORE_PASSWORD` Secrets，校验 Quest 3 版签名证书后上传 APK。
 
-## 简介
+## 上游项目简介
 
 **抖音TV 1.0.8** 是面向智能电视、投影仪与 Android TV 盒子的抖音第三方原生客户端：
 
@@ -102,13 +102,13 @@ Quest 3 版使用独立签名。首次从上游版本迁移时，需要卸载原
 | 项目 | 要求 |
 | --- | --- |
 | 系统版本 | Android 6.0（API 23）及以上 |
-| 适用设备 | 智能电视、投影仪、Android TV 盒子 |
+| 优化设备 | Meta Quest 3 |
 | 解码能力 | 支持 H.264 / H.265 硬件解码 |
 | 架构兼容 | 纯 Java 实现，32 位 / 64 位 ARM 与 x86 全架构通用 |
 
-1. 从 [Releases](https://github.com/Amor5207/douyin-tv/releases/latest) 下载 `DouyinTV-1.0.8.apk`。
-2. 通过 U 盘、局域网传输或 ADB 安装到电视或投影仪。
-3. 打开应用后使用手机抖音 App 扫码登录即可开始刷视频、看直播。
+1. 打开最近一次成功的构建，从 `DouyinTV-Quest3-APK` 产物中解压出 `DouyinTV-1.0.9-Quest3.apk`。 [GitHub Actions](https://github.com/clxiny/douyin-tv-quest3/actions/workflows/quest-apk.yml)
+2. 通过 ADB 或侧载工具安装 APK 到 Quest 3。
+3. 在头显中打开应用，使用手机抖音 App 扫码登录。
 
 ---
 
